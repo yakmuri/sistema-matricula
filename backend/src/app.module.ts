@@ -9,28 +9,33 @@ import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { AllExceptionsFilter } from './common/errors/http-exception.filter';
 
+
+import { DisciplinasModule } from './disciplinas/disciplinas.module';
+import { ProfessoresModule } from './professores/professores.module';
+import { TurmasModule } from './turmas/turmas.module';
+
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
-    TypeOrmModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get<string>('DB_HOST'),
-        port: Number(config.get('DB_PORT')),
-        username: config.get<string>('DB_USER'),
-        password: config.get<string>('DB_PASSWORD'),
-        database: config.get<string>('DB_NAME'),
-        autoLoadEntities: true,
-        // O schema é controlado por migrations (etapa 2), nunca por synchronize.
-        synchronize: false,
-        
-      }),
-    }),
-    ConfigModule.forRoot({ isGlobal: true }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]), // limite geral: 100 req/min por IP
-    AuthModule,
-    HealthModule,
+  ConfigModule.forRoot({ isGlobal: true }),
+  TypeOrmModule.forRootAsync({
+  inject: [ConfigService],
+  useFactory: (config: ConfigService) => ({
+    type: 'postgres',
+    host: config.get<string>('DB_HOST'),
+    port: Number(config.get('DB_PORT')),
+    username: config.get<string>('DB_USER'),
+    password: config.get<string>('DB_PASSWORD'),
+    database: config.get<string>('DB_NAME'),
+    entities: [__dirname + '/**/*.entity.{ts,js}'],
+    synchronize: false,
+  }),
+  }),
+  ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+  AuthModule,
+  DisciplinasModule,
+  ProfessoresModule,
+  TurmasModule,
+  HealthModule,
   ],
    providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
