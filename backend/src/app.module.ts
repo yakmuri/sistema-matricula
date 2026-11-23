@@ -8,11 +8,12 @@ import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/jwt-auth.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { AllExceptionsFilter } from './common/errors/http-exception.filter';
-
-
 import { DisciplinasModule } from './disciplinas/disciplinas.module';
 import { ProfessoresModule } from './professores/professores.module';
 import { TurmasModule } from './turmas/turmas.module';
+import { MatriculasModule } from './matriculas/matriculas.module';
+import { OfertasModule } from './ofertas/ofertas.module';
+import { ProgressoModule } from './progresso/progresso.module';
 
 @Module({
   imports: [
@@ -35,6 +36,9 @@ import { TurmasModule } from './turmas/turmas.module';
   DisciplinasModule,
   ProfessoresModule,
   TurmasModule,
+  OfertasModule,
+  MatriculasModule,
+  ProgressoModule,
   HealthModule,
   ],
    providers: [

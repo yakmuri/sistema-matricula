@@ -15,6 +15,21 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  db_test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: matricula
+      POSTGRES_PASSWORD: matricula
+      POSTGRES_DB: matricula_test
+    ports:
+      - "5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matricula"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
 volumes:
   pgdata:
