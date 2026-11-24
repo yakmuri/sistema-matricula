@@ -304,7 +304,3 @@ sistema-matricula/
             ├── secretaria/   # disciplinas, professores e turmas
             └── aluno/        # ofertas, matrículas e progresso
 ```
-
-## Próximos passos
-
-- Dockerfiles e `docker compose up` subindo front, back (com migrations e seed) e banco.
