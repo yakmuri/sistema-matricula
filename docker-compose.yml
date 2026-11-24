@@ -15,8 +15,49 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: matricula
+      DB_PASSWORD: matricula
+      DB_NAME: matricula
+      CORS_ORIGIN: http://localhost:5173
+      JWT_SECRET: ${JWT_SECRET:-troque-este-segredo-em-producao}
+      JWT_EXPIRES_IN: 1h
+      RUN_SEED: ${RUN_SEED:-true}
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:3000
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+
+  # Banco descartável para os testes e2e: docker compose up -d db_test
   db_test:
     image: postgres:16-alpine
+    profiles: ["test"]
     environment:
       POSTGRES_USER: matricula
       POSTGRES_PASSWORD: matricula
@@ -30,5 +71,6 @@ services:
       interval: 3s
       timeout: 3s
       retries: 10
+
 volumes:
   pgdata:

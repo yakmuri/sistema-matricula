@@ -9,7 +9,30 @@ Sistema de matrícula com dois perfis: **Secretaria de Graduação** (cadastra d
 | Front-end | React 19, TypeScript, Vite, React Router, TanStack Query |
 | Infra | Docker Compose |
 
-> Status: back-end e testes concluídos; front-end com login, proteção por perfil e telas da Secretaria. Telas do Aluno e empacotamento completo em Docker estão em desenvolvimento.
+> Status: back-end, testes e front-end (Secretaria e Aluno) concluídos. O empacotamento completo em Docker (`docker compose up` subindo tudo) está em desenvolvimento.
+
+> Status: back-end, testes, front-end (Secretaria e Aluno) e empacotamento em Docker concluídos.
+
+## Como rodar com Docker (um comando)
+
+Pré-requisito: Docker.
+
+```bash
+git clone <URL-DO-REPOSITORIO> sistema-matricula
+cd sistema-matricula
+docker compose up -d --build
+```
+
+Sobe PostgreSQL, API (que aplica as migrations e carrega os dados iniciais na primeira execução) e front-end.
+
+| Serviço | URL |
+|---|---|
+| Front-end | http://localhost:5173 |
+| API | http://localhost:3000 |
+
+Usuários de teste na seção "Dados iniciais". Para recomeçar do zero: `docker compose down -v && docker compose up -d --build`.
+
+Variáveis opcionais (shell ou arquivo `.env` na raiz): `JWT_SECRET` (troque fora de desenvolvimento) e `RUN_SEED=false` para não carregar os dados iniciais. A URL da API usada pelo front é embutida no build (`VITE_API_URL`, argumento em `docker-compose.yml`).
 
 ## Como rodar (desenvolvimento)
 
@@ -98,26 +121,31 @@ Os dois cursos compartilham disciplinas classificadas de forma diferente (por ex
 | Secretaria | `/secretaria/disciplinas` | Listagem com busca e paginação, cadastro e edição (inclui pré-requisitos) |
 | Secretaria | `/secretaria/professores` | Listagem com busca e paginação e cadastro |
 | Secretaria | `/secretaria/turmas` | Listagem com vagas ocupadas/totais e situação, abertura de turma e alteração de vagas |
-| Aluno | `/aluno/ofertas`, `/aluno/matriculas`, `/aluno/progresso` | Em desenvolvimento |
+| Aluno | `/aluno/ofertas` | Turmas do semestre com busca e paginação. Cada cartão mostra vagas disponíveis, se a disciplina é obrigatória, eletiva de perfil ou eletiva livre **para aquele aluno**, pré-requisitos (cumpridos ou pendentes) e o botão de matrícula (desabilitado, com o motivo, quando não é possível) |
+| Aluno | `/aluno/matriculas` | Matrículas ativas, com cancelamento (pede confirmação) |
+| Aluno | `/aluno/progresso` | Para cada grupo (obrigatórias, eletivas de perfil, eletivas livres): CH exigida, integralizada, em curso e quanto falta, com barra de progresso |
 
-Depois do login, cada perfil vai para a sua área. Um perfil que acessa a área do outro é redirecionado para a própria. A área da Secretaria é pensada para desktop; a do Aluno para celular (a partir de 360px).
+Depois do login, cada perfil vai para a sua área. Um perfil que acessa a área do outro é redirecionado para a própria. A área da Secretaria é pensada para desktop (menu lateral, tabelas); a do Aluno é mobile first, com abas inferiores e cartões, e funciona a partir de 360px de largura.
 
 ### Comportamento da interface
 
-- **Busca e página na URL:** `?q=...&page=...`. Recarregar a página ou compartilhar o link preserva o estado; mudar a busca volta para a página 1; o botão voltar do navegador funciona.
-- **Estados tratados em toda lista:** carregamento, lista vazia (com orientação), busca sem resultado (com botão "Limpar busca"), página inexistente (com atalho para a primeira) e falha de comunicação (com botão "Tentar novamente").
-- **Recusas de regra de negócio:** o front traduz o `code` do erro da API em mensagens claras (por exemplo, e-mail duplicado, vagas abaixo do número de matriculados, dependência circular entre pré-requisitos).
+- **Busca e página na URL:** `?q=...&page=...`. Recarregar a página ou compartilhar o link preserva o estado; mudar a busca volta para a página 1; o botão voltar do navegador funciona. Vale para todas as listagens (disciplinas, professores, turmas e ofertas).
+- **Estados tratados em toda lista:** carregamento, lista vazia (com orientação), busca sem resultado (com botão "Limpar busca"), página inexistente (com atalho para a primeira) e falha de comunicação (com botão "Tentar novamente"). Minhas matrículas e Progresso tratam os mesmos estados.
+- **Recusas de regra de negócio:** o front traduz o `code` do erro da API em mensagens claras (turma lotada, já aprovado, pré-requisitos pendentes com a lista de disciplinas que faltam, e-mail duplicado, vagas abaixo do número de matriculados, dependência circular entre pré-requisitos etc.).
+- **Dados sempre coerentes:** após matricular ou cancelar, as listas de ofertas e de matrículas e o progresso são recarregados, mesmo quando a ação é recusada (por exemplo, se a turma lotou enquanto o aluno olhava a tela).
 - **Sessão expirada:** o token tem a validade verificada ao carregar; qualquer resposta `401` da API limpa a sessão e leva ao login com o aviso "Sua sessão expirou".
 - **Formulários em modal** (`<dialog>` nativo), com validação no cliente (CH, código, vagas) além da validação do servidor, e botões desabilitados durante o envio.
 - **Seleção de disciplina, professor e pré-requisitos** com busca no servidor, sem carregar todos os registros.
+- **Acessibilidade e toque:** alvos de toque de no mínimo 44px, barras de progresso com `role="progressbar"`, estados anunciados por `aria-live`.
 
 ### Decisões de projeto (front-end)
 
-- **TanStack Query** para estado do servidor: cache, estados de carregamento e erro, retentativa só em falha de rede ou erro 5xx, e invalidação das listas após cada mutação.
+- **TanStack Query** para estado do servidor: cache, estados de carregamento e erro, retentativa só em falha de rede ou erro 5xx, e invalidação das consultas afetadas após cada mutação.
 - **Estado da lista na URL** (hook `useListaUrl`), sem estado duplicado em memória.
 - **Camada `api/`** isolada dos componentes: cliente HTTP único (injeta o token, normaliza erros em `ApiError`, trata 401), um módulo por recurso e um mapa de códigos de erro para mensagens.
 - **Proteção de rotas por perfil** em um único componente (`RequireRole`), usado como rota-layout.
-- **Componentes reutilizáveis** (`ResultadoLista`, `CampoBusca`, `Paginacao`, `Modal`, `SeletorBusca`, `Feedback`), de modo que cada tela só descreve suas colunas e seus formulários.
+- **Componentes reutilizáveis** (`ResultadoLista`, `CampoBusca`, `Paginacao`, `Modal`, `ConfirmarModal`, `SeletorBusca`, `ClassificacaoSelo`, `Feedback`), de modo que cada tela só descreve seu conteúdo.
+- **A decisão de "pode matricular" vem do servidor** (`podeMatricular` e `motivoBloqueio`): o front não reimplementa regras de negócio, só as exibe. A API continua validando tudo na hora da matrícula.
 - **Sessão em `localStorage`:** simples e suficiente para o escopo. O custo é a exposição a XSS; a alternativa seria cookie `HttpOnly` com CSRF, o que exigiria mudanças no back-end.
 
 ## Testes
@@ -237,7 +265,7 @@ Decisões adicionais: matrícula ativa duplicada na mesma disciplina (mesmo em o
 2. O aluno só se matricula com **aprovação** em **todos** os pré-requisitos. Reprovação e matrícula ativa (em andamento) não satisfazem.
 3. Não pode haver auto-referência nem ciclo, direto ou indireto (A exige B, B exige A). A API recusa com `PREREQUISITO_AUTORREFERENCIA` ou `PREREQUISITO_CICLICO`.
 4. Recusa de matrícula: `422 PREREQUISITO_PENDENTE`, com `details.prerequisitosPendentes` listando os códigos que faltam.
-5. Nas ofertas, cada turma traz seus pré-requisitos com o indicador `cumprido`, e `podeMatricular: false` com `motivoBloqueio` quando há pendência.
+5. Nas ofertas, cada turma traz seus pré-requisitos com o indicador `cumprido`, e `podeMatricular: false` com `motivoBloqueio` quando há pendência. No front, os pré-requisitos aparecem como etiquetas (cumprido ✓ ou pendente) e o botão de matrícula fica desabilitado com o motivo.
 
 ## Decisões de projeto (back-end)
 
@@ -269,13 +297,14 @@ sistema-matricula/
     └── src/
         ├── api/              # cliente HTTP, sessão, erros e um módulo por recurso
         ├── auth/             # contexto de autenticação e proteção por perfil
-        ├── components/       # lista, busca, paginação, modal, seletor, feedback
+        ├── components/       # lista, busca, paginação, modais, seletor, feedback
         ├── hooks/            # estado da lista na URL, debounce, avisos
         ├── layouts/          # Secretaria (menu lateral) e Aluno (abas inferiores)
-        └── pages/            # login e telas por perfil
+        └── pages/
+            ├── secretaria/   # disciplinas, professores e turmas
+            └── aluno/        # ofertas, matrículas e progresso
 ```
 
 ## Próximos passos
 
-- Telas do Aluno: ofertas, minhas matrículas e progresso (responsivas a partir de 360px).
-- Dockerfiles e `docker compose up` subindo front, back e banco.
+- Dockerfiles e `docker compose up` subindo front, back (com migrations e seed) e banco.
