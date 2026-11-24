@@ -154,3 +154,41 @@ input, select, textarea {
 .seletor__lista li + li { border-top: 1px solid var(--cor-borda); }
 .seletor__lista label { display: flex; gap: 10px; align-items: center; padding: 8px 10px; cursor: pointer; min-height: 40px; }
 .seletor__lista input { width: auto; min-height: 0; }
+.cartoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cartoes > li { min-width: 0; }
+
+.oferta { display: grid; gap: 8px; overflow-wrap: anywhere; }
+.oferta__topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.oferta__nome { font-size: 1.05rem; }
+.oferta__prereq { display: grid; gap: 4px; }
+.oferta__vagas { font-weight: 600; color: #1b6b34; }
+.oferta__vagas--cheia { color: var(--cor-erro); }
+.oferta__acao { width: 100%; }
+.oferta__motivo { text-align: center; }
+
+.selo--obrigatoria { background: #e4ecff; color: var(--cor-primaria-escura); }
+.selo--eletiva_perfil { background: #efe6ff; color: #5b2ea6; }
+.selo--eletiva_livre { background: #eef0f3; color: #4a5565; }
+.chip--ok { background: var(--cor-sucesso-fundo); color: #1b6b34; }
+.chip--pendente { background: var(--cor-aviso-fundo); color: #7a5300; }
+
+.progresso__curso { margin: -8px 0 12px; }
+.grupo { display: grid; gap: 12px; }
+.grupo__topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.barra-progresso { height: 12px; border-radius: 999px; background: #e6eaf2; overflow: hidden; display: flex; }
+.barra-progresso__feito { background: var(--cor-primaria); }
+.barra-progresso__andamento { background: #9db8f2; }
+.grupo__numeros { margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 16px; }
+.grupo__numeros dt { font-size: 0.78rem; color: var(--cor-suave); text-transform: uppercase; letter-spacing: 0.04em; }
+.grupo__numeros dd { margin: 0; font-weight: 700; font-size: 1.1rem; }
+.legenda { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.legenda__marca { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.legenda__marca--feito { background: var(--cor-primaria); }
+.legenda__marca--andamento { background: #9db8f2; margin-left: 8px; }
+
+.alerta { margin-bottom: 12px; }
+
+@media (min-width: 600px) {
+  .grupo__numeros { grid-template-columns: repeat(4, 1fr); }
+  .oferta__acao { width: auto; justify-self: start; }
+}

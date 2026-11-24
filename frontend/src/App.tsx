@@ -5,10 +5,12 @@ import { AlunoLayout } from './layouts/AlunoLayout';
 import { SecretariaLayout } from './layouts/SecretariaLayout';
 import { LoginPage } from './pages/LoginPage';
 import { NaoEncontrada } from './pages/NaoEncontrada';
-import { Placeholder } from './pages/Placeholder';
 import { DisciplinasPage } from './pages/secretaria/DisciplinasPage';
 import { ProfessoresPage } from './pages/secretaria/ProfessoresPage';
 import { TurmasPage } from './pages/secretaria/TurmasPage';
+import { MatriculasPage } from './pages/aluno/MatriculasPage';
+import { OfertasPage } from './pages/aluno/OfertasPage';
+import { ProgressoPage } from './pages/aluno/ProgressoPage';
 
 function RaizRedirect() {
   const { usuario } = useAuth();
@@ -33,9 +35,9 @@ export default function App() {
       <Route element={<RequireRole perfil="ALUNO" />}>
         <Route path="/aluno" element={<AlunoLayout />}>
           <Route index element={<Navigate to="ofertas" replace />} />
-          <Route path="ofertas" element={<Placeholder titulo="Ofertas" />} />
-          <Route path="matriculas" element={<Placeholder titulo="Minhas matrículas" />} />
-          <Route path="progresso" element={<Placeholder titulo="Progresso" />} />
+          <Route path="ofertas" element={<OfertasPage />} />
+          <Route path="matriculas" element={<MatriculasPage />} />
+          <Route path="progresso" element={<ProgressoPage />} />
         </Route>
       </Route>
 
