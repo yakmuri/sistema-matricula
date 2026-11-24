@@ -6,14 +6,14 @@ Sistema de matrícula com dois perfis: **Secretaria de Graduação** (cadastra d
 |---|---|
 | Back-end | NestJS 11 (CommonJS), TypeScript, TypeORM |
 | Banco de dados | PostgreSQL 16 |
-| Front-end | React (em desenvolvimento) |
+| Front-end | React 19, TypeScript, Vite, React Router, TanStack Query |
 | Infra | Docker Compose |
 
-> Status: back-end e testes concluídos. Front-end e empacotamento completo em Docker estão em desenvolvimento.
+> Status: back-end e testes concluídos; front-end com login, proteção por perfil e telas da Secretaria. Telas do Aluno e empacotamento completo em Docker estão em desenvolvimento.
 
 ## Como rodar (desenvolvimento)
 
-Pré-requisitos: Node 20+, Docker e Git. (Desenvolvido no WSL 2; mantenha o projeto no sistema de arquivos do Linux, não em `/mnt/c`.)
+Pré-requisitos: Node 20.19+, Docker e Git. (Desenvolvido no WSL 2; mantenha o projeto no sistema de arquivos do Linux, não em `/mnt/c`.)
 
 ```bash
 git clone https://gitlab.cin.ufpe.br/ycs/sistema-de-matricula.git
@@ -22,28 +22,46 @@ cd sistema-matricula
 # 1. Banco de dados
 docker compose up -d db
 
-# 2. Back-end
+# 2. Back-end (http://localhost:3000)
 cd backend
 cp .env.example .env
 npm install
 npm run migration:run      # cria o schema
 npm run seed               # carrega os dados iniciais
-npm run start:dev          # http://localhost:3000
+npm run start:dev
+
+# 3. Front-end (http://localhost:5173), em outro terminal
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
 ```
 
-Verificação: `curl http://localhost:3000/health` deve responder `{"status":"ok"}`.
+Acesse **http://localhost:5173** (use exatamente `localhost`: o CORS do back-end libera essa origem).
 
-Se a porta 5432 estiver ocupada (PostgreSQL local), troque o mapeamento no `docker-compose.yml` para `"5433:5432"` e use `DB_PORT=5433` no `.env`.
+Verificação do back-end: `curl http://localhost:3000/health` deve responder `{"status":"ok"}`.
 
-### Variáveis de ambiente (`backend/.env`)
+Se a porta 5432 estiver ocupada (PostgreSQL local), troque o mapeamento no `docker-compose.yml` para `"5433:5432"` e use `DB_PORT=5433` no `backend/.env`.
+
+### Variáveis de ambiente
+
+**`backend/.env`**
 
 | Variável | Descrição | Padrão |
 |---|---|---|
 | `PORT` | Porta da API | `3000` |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexão com o PostgreSQL | ver `.env.example` |
-| `CORS_ORIGIN` | Origem permitida (front-end) | `http://localhost:5173` |
+| `CORS_ORIGIN` | Origem(ns) permitida(s) do front, separadas por vírgula | `http://localhost:5173` |
 | `JWT_SECRET` | Segredo de assinatura do JWT | **troque em produção** |
 | `JWT_EXPIRES_IN` | Validade do token | `1h` |
+
+**`frontend/.env`**
+
+| Variável | Descrição | Padrão |
+|---|---|---|
+| `VITE_API_URL` | URL base da API | `http://localhost:3000` |
+
+O Vite só lê o `.env` ao iniciar: reinicie o `npm run dev` após alterá-lo.
 
 ### Dados iniciais (seed)
 
@@ -70,6 +88,38 @@ Cenários que o seed demonstra:
 
 Os dois cursos compartilham disciplinas classificadas de forma diferente (por exemplo IF670 e IF672: obrigatórias em CC, perfil em SI; IF673: perfil em CC, obrigatória em SI).
 
+## Front-end
+
+### Telas
+
+| Perfil | Rota | Conteúdo |
+|---|---|---|
+| Todos | `/login` | Login com usuário e senha |
+| Secretaria | `/secretaria/disciplinas` | Listagem com busca e paginação, cadastro e edição (inclui pré-requisitos) |
+| Secretaria | `/secretaria/professores` | Listagem com busca e paginação e cadastro |
+| Secretaria | `/secretaria/turmas` | Listagem com vagas ocupadas/totais e situação, abertura de turma e alteração de vagas |
+| Aluno | `/aluno/ofertas`, `/aluno/matriculas`, `/aluno/progresso` | Em desenvolvimento |
+
+Depois do login, cada perfil vai para a sua área. Um perfil que acessa a área do outro é redirecionado para a própria. A área da Secretaria é pensada para desktop; a do Aluno para celular (a partir de 360px).
+
+### Comportamento da interface
+
+- **Busca e página na URL:** `?q=...&page=...`. Recarregar a página ou compartilhar o link preserva o estado; mudar a busca volta para a página 1; o botão voltar do navegador funciona.
+- **Estados tratados em toda lista:** carregamento, lista vazia (com orientação), busca sem resultado (com botão "Limpar busca"), página inexistente (com atalho para a primeira) e falha de comunicação (com botão "Tentar novamente").
+- **Recusas de regra de negócio:** o front traduz o `code` do erro da API em mensagens claras (por exemplo, e-mail duplicado, vagas abaixo do número de matriculados, dependência circular entre pré-requisitos).
+- **Sessão expirada:** o token tem a validade verificada ao carregar; qualquer resposta `401` da API limpa a sessão e leva ao login com o aviso "Sua sessão expirou".
+- **Formulários em modal** (`<dialog>` nativo), com validação no cliente (CH, código, vagas) além da validação do servidor, e botões desabilitados durante o envio.
+- **Seleção de disciplina, professor e pré-requisitos** com busca no servidor, sem carregar todos os registros.
+
+### Decisões de projeto (front-end)
+
+- **TanStack Query** para estado do servidor: cache, estados de carregamento e erro, retentativa só em falha de rede ou erro 5xx, e invalidação das listas após cada mutação.
+- **Estado da lista na URL** (hook `useListaUrl`), sem estado duplicado em memória.
+- **Camada `api/`** isolada dos componentes: cliente HTTP único (injeta o token, normaliza erros em `ApiError`, trata 401), um módulo por recurso e um mapa de códigos de erro para mensagens.
+- **Proteção de rotas por perfil** em um único componente (`RequireRole`), usado como rota-layout.
+- **Componentes reutilizáveis** (`ResultadoLista`, `CampoBusca`, `Paginacao`, `Modal`, `SeletorBusca`, `Feedback`), de modo que cada tela só descreve suas colunas e seus formulários.
+- **Sessão em `localStorage`:** simples e suficiente para o escopo. O custo é a exposição a XSS; a alternativa seria cookie `HttpOnly` com CSRF, o que exigiria mudanças no back-end.
+
 ## Testes
 
 ```bash
@@ -85,6 +135,8 @@ npm run test:e2e
 - **Unitários:** classificação de disciplinas, cálculo de progresso (regras 11 a 13), regras de matrícula e detecção de ciclos de pré-requisito.
 - **E2E (contra Postgres real):** autenticação e perfis, cadastros (regras 1 a 5), matrícula, cancelamento e isolamento entre alunos (regras 6 a 9), progresso (regras 10 a 13) e pré-requisitos. Incluem testes de **concorrência** (última vaga disputada por vários alunos; requisições simultâneas do mesmo aluno).
 - O ambiente de teste aplica as migrations sozinho (`NODE_ENV=test`) e desliga o rate limit.
+
+Front-end: `npm run build` e `npm run lint` em `frontend/`.
 
 ## API
 
@@ -187,7 +239,7 @@ Decisões adicionais: matrícula ativa duplicada na mesma disciplina (mesmo em o
 4. Recusa de matrícula: `422 PREREQUISITO_PENDENTE`, com `details.prerequisitosPendentes` listando os códigos que faltam.
 5. Nas ofertas, cada turma traz seus pré-requisitos com o indicador `cumprido`, e `podeMatricular: false` com `motivoBloqueio` quando há pendência.
 
-## Decisões de projeto
+## Decisões de projeto (back-end)
 
 - **Guard global com `@Public()`:** toda rota é protegida por padrão; esquecer de proteger deixa de ser possível. O acesso por perfil usa `@Roles(...)`.
 - **Identidade vinda do token:** nenhuma rota do aluno aceita id de aluno; isso sustenta a regra 9.
@@ -197,24 +249,33 @@ Decisões adicionais: matrícula ativa duplicada na mesma disciplina (mesmo em o
 - **Eletiva livre derivada:** não é gravada; é calculada a partir da estrutura do curso, evitando dado redundante que poderia ficar inconsistente.
 - **Segurança básica:** hash bcrypt (e `select: false` no hash), mesma resposta para usuário inexistente e senha errada (com comparação contra hash falso, para não vazar por tempo), rate limit no login, `helmet`, CORS restrito, validação com `whitelist` e `forbidNonWhitelisted`.
 - **Regras puras isoladas** (`classificar`, `calcularProgresso`, `avaliarMatricula`, `criaCiclo`): sem dependência de framework, testáveis sem banco.
+- **Nest 11 em CommonJS:** o Nest 12 é distribuído apenas como ESM, o que exigiria migrar todo o projeto e a ferramenta de testes; o 11 atende a todos os requisitos sem essa complexidade.
 
 ## Estrutura
 
 ```
 sistema-matricula/
 ├── docker-compose.yml        # PostgreSQL (dev) e PostgreSQL de teste
-└── backend/
-    ├── src/
-    │   ├── auth/             # login, JWT, guards e decorators
-    │   ├── common/           # erros, paginação, utilitários
-    │   ├── cursos/           # curso, estrutura curricular, classificação
-    │   ├── disciplinas/  professores/  turmas/  alunos/
-    │   ├── matriculas/  ofertas/  progresso/  historico/
-    │   └── database/         # data-source, migrations, seed
-    └── test/                 # e2e, helpers e fixtures
+├── backend/
+│   ├── src/
+│   │   ├── auth/             # login, JWT, guards e decorators
+│   │   ├── common/           # erros, paginação, utilitários
+│   │   ├── cursos/           # curso, estrutura curricular, classificação
+│   │   ├── disciplinas/  professores/  turmas/  alunos/
+│   │   ├── matriculas/  ofertas/  progresso/  historico/
+│   │   └── database/         # data-source, migrations, seed
+│   └── test/                 # e2e, helpers e fixtures
+└── frontend/
+    └── src/
+        ├── api/              # cliente HTTP, sessão, erros e um módulo por recurso
+        ├── auth/             # contexto de autenticação e proteção por perfil
+        ├── components/       # lista, busca, paginação, modal, seletor, feedback
+        ├── hooks/            # estado da lista na URL, debounce, avisos
+        ├── layouts/          # Secretaria (menu lateral) e Aluno (abas inferiores)
+        └── pages/            # login e telas por perfil
 ```
 
 ## Próximos passos
 
-- Front-end em React (login, área da Secretaria e área do Aluno responsiva a partir de 360px).
+- Telas do Aluno: ofertas, minhas matrículas e progresso (responsivas a partir de 360px).
 - Dockerfiles e `docker compose up` subindo front, back e banco.
