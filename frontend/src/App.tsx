@@ -6,6 +6,9 @@ import { SecretariaLayout } from './layouts/SecretariaLayout';
 import { LoginPage } from './pages/LoginPage';
 import { NaoEncontrada } from './pages/NaoEncontrada';
 import { Placeholder } from './pages/Placeholder';
+import { DisciplinasPage } from './pages/secretaria/DisciplinasPage';
+import { ProfessoresPage } from './pages/secretaria/ProfessoresPage';
+import { TurmasPage } from './pages/secretaria/TurmasPage';
 
 function RaizRedirect() {
   const { usuario } = useAuth();
@@ -20,10 +23,10 @@ export default function App() {
 
       <Route element={<RequireRole perfil="SECRETARIA" />}>
         <Route path="/secretaria" element={<SecretariaLayout />}>
-          <Route index element={<Navigate to="disciplinas" replace />} />
-          <Route path="disciplinas" element={<Placeholder titulo="Disciplinas" />} />
-          <Route path="professores" element={<Placeholder titulo="Professores" />} />
-          <Route path="turmas" element={<Placeholder titulo="Turmas" />} />
+          <Route index element={<Navigate to="disciplinas" replace />} />                   
+          <Route path="disciplinas" element={<DisciplinasPage />} />
+          <Route path="professores" element={<ProfessoresPage />} />
+          <Route path="turmas" element={<TurmasPage />} />
         </Route>
       </Route>
 

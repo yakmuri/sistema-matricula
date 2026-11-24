@@ -9,4 +9,9 @@ export interface Usuario {
 export interface Paginado<T> {
   data: T[];
   meta: { page: number; pageSize: number; total: number; totalPages: number };
+  
+}export interface ParamsLista {
+  page: number;
+  pageSize: number;
+  q?: string;
 }
