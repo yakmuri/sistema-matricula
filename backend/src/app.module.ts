@@ -28,10 +28,16 @@ import { ProgressoModule } from './progresso/progresso.module';
     password: config.get<string>('DB_PASSWORD'),
     database: config.get<string>('DB_NAME'),
     entities: [__dirname + '/**/*.entity.{ts,js}'],
+    migrations: [__dirname + '/database/migrations/*.{ts,js}'],
+    migrationsRun: process.env.NODE_ENV === 'test', // aplica o schema no banco de teste
     synchronize: false,
   }),
   }),
-  ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+  ThrottlerModule.forRoot([
+  process.env.NODE_ENV === 'test'
+    ? { ttl: 60_000, limit: 100_000 }
+    : { ttl: 60_000, limit: 100 },
+  ]),
   AuthModule,
   DisciplinasModule,
   ProfessoresModule,

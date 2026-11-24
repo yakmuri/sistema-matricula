@@ -11,7 +11,7 @@ export class AuthController {
 
   // 5 tentativas por minuto por IP: freia força bruta.
   @Public()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: process.env.NODE_ENV === 'test' ? 100_000 : 5, ttl: 60_000 } })
   @HttpCode(200)
   @Post('login')
   login(@Body() dto: LoginDto) {
