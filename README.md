@@ -18,7 +18,7 @@ Sistema de matrícula com dois perfis: **Secretaria de Graduação** (cadastra d
 Pré-requisito: Docker.
 
 ```bash
-git clone ttps://gitlab.cin.ufpe.br/ycs/sistema-de-matricula.git
+git clone https://github.com/yakmuri/sistema-matricula.git
 cd sistema-matricula
 docker compose up -d --build
 ```
